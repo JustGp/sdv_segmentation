@@ -1,0 +1,39 @@
+kalman_fusion_tracker:
+  ros__parameters:
+    # ---------------- TOPICOS (editalos aqui o con --ros-args -p nombre:=valor) ----------------
+    clusters_topic: /lidar/clusters        # vision_msgs/Detection3DArray (salida de tu clustering)
+    mask_topic: /yolo/mask                 # sensor_msgs/Image mono8: 0=fondo, v>0 -> class_names[v-1]
+    camera_info_topic: /camera/camera_info # sensor_msgs/CameraInfo (imagen rectificada)
+    imu_topic: /imu/data                   # sensor_msgs/Imu
+    odom_topic: ""                         # OPCIONAL nav_msgs/Odometry (velocidad propia). "" = sin odometria
+    objects_topic: /tracker/objects        # SALIDA kalman_fusion_msgs/TrackedObjectArray
+    markers_topic: /tracker/markers        # SALIDA visualization_msgs/MarkerArray (RViz)
+
+    # ---------------- FRAMES ----------------
+    base_frame: base_link                  # marco en el que se hace el tracking y se publica
+    camera_frame: ""                       # "" = usar el frame_id de camera_info
+
+    # ---------------- KALMAN ----------------
+    sigma_meas: 0.2          # m     ruido de medicion del centroide del cluster (R)
+    sigma_acc: 1.5           # m/s^2 aceleracion tipica del objeto (Q). Es EL parametro a sintonizar
+    sigma_v0: 5.0            # m/s   incertidumbre inicial de velocidad
+    n_confirm: 3             # detecciones para confirmar un track
+    max_misses: 5            # frames sin deteccion antes de borrar el track
+    gate_chi2: 9.21          # umbral Mahalanobis^2 (2 gl, 99%)
+    class_mismatch_penalty: 4.0
+    predict_horizon: 1.0     # s     horizonte de prediccion de posicion futura
+    predict_step: 0.1        # s
+    max_gap: 1.5             # s     si pasa mas tiempo entre frames se reinicia el tracker
+
+    # ---------------- FUSION CON YOLO ----------------
+    use_camera: true
+    class_names: [person, bicycle, car, motorcycle, bus, truck]   # valor de mascara v -> class_names[v-1]
+    max_mask_age: 0.3        # s     maxima diferencia de tiempo cluster <-> mascara
+    min_mask_votes: 2        # de 9 puntos muestreados por cluster
+
+    # ---------------- IMU ----------------
+    imu_yaw_sign: 1.0        # pon -1.0 si tu IMU esta montada con z hacia abajo
+    imu_buffer_s: 3.0
+
+    # ---------------- RVIZ ----------------
+    marker_lifetime: 0.5

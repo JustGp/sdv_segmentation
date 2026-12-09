@@ -1,0 +1,71 @@
+# =====================================================================
+#  yolo26_ros2 — model configuration
+#
+#  Only ONE model runs per launch. Pick it with `active_model`.
+#  Every entry under `models:` is a profile; add, copy or edit freely.
+#
+#  Switch without editing this file:
+#     ros2 launch yolo26_ros2 yolo26.launch.py model:=yolo26s_trt_jetson
+# =====================================================================
+yolo26_node:
+  ros__parameters:
+
+    # ---- which profile to run (must match a key under `models:`) ----
+    active_model: yolo26n_cuda
+
+    # ---- global options ----
+    publish_annotated: true      # draw boxes and publish `image_annotated` (only when subscribed)
+
+    # ---- profiles ----------------------------------------------------
+    # Profile keys (all optional except model_path):
+    #   model_path       absolute path to the .onnx file              (REQUIRED)
+    #   classes_path     text file, one class name per line, in class-id order.
+    #                    Leave empty to read names embedded in the Ultralytics ONNX
+    #                    metadata. Set it for custom/renamed classes or other exporters.
+    #   provider         cpu | cuda | tensorrt   (default: cuda)
+    #                    Fallback chain: tensorrt -> cuda -> cpu
+    #   device_id        GPU index (default 0; always 0 on Jetson)
+    #   trt_fp16         tensorrt only: FP16 engine, ~2x faster on Jetson (default true)
+    #   trt_cache_path   tensorrt only: where built engines are stored.
+    #                    Empty -> ~/.cache/yolo26_ros2/<profile name>
+    #   conf_threshold   minimum confidence (default 0.25)
+    #   nms_threshold    IoU for NMS — ONLY used by raw exports (end2end=False) (default 0.45)
+    #   num_threads      CPU threads for provider: cpu, 0 = automatic
+    #   input_width / input_height
+    #                    ONLY used if the ONNX has a dynamic input shape. Static models
+    #                    (the default export) are read from the file, these are ignored.
+    models:
+
+      # --- Desktop / x86 with NVIDIA GPU ---------------------------------
+      yolo26n_cuda:
+        model_path: "/home/user/models/yolo26n.onnx"
+        provider: "cuda"
+        conf_threshold: 0.25
+
+      # --- Same model on CPU (debugging, no GPU) -------------------------
+      yolo26n_cpu:
+        model_path: "/home/user/models/yolo26n.onnx"
+        provider: "cpu"
+        num_threads: 4
+
+      # --- Jetson: TensorRT FP16 (recommended on Jetson) -----------------
+      yolo26s_trt_jetson:
+        model_path: "/home/nvidia/models/yolo26s.onnx"
+        provider: "tensorrt"
+        trt_fp16: true
+        conf_threshold: 0.30
+
+      # --- Custom-trained model with its own classes ---------------------
+      my_custom_trt:
+        model_path: "/home/nvidia/models/my_custom.onnx"
+        classes_path: "/home/nvidia/models/my_custom_classes.txt"
+        provider: "tensorrt"
+        trt_fp16: true
+        conf_threshold: 0.40
+
+      # --- Raw export (yolo export ... end2end=False): NMS runs in the node
+      yolo26m_raw_cuda:
+        model_path: "/home/user/models/yolo26m_raw.onnx"
+        provider: "cuda"
+        conf_threshold: 0.25
+        nms_threshold: 0.50
